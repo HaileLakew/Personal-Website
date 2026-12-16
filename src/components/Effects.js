@@ -1,10 +1,11 @@
 import { ToneMapping, EffectComposer, Bloom, Glitch } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import { Line, Sparkles } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useRef } from 'react'
 import { MathUtils } from "three"
 import { useScroll, useTransform } from "framer-motion"
+import { compileInBackground } from './compileInBackground'
 
 
 export default function Effects() {
@@ -56,6 +57,13 @@ function LaserShowEffect () {
     const laserVisisble = useTransform(scrollYProgress,
         [0, .53, .68, .97],
         [0, 1, 1, 0])
+
+    // The lasers stay hidden until the skills section. Build their shader up front so the
+    // frame that first shows them mid-scroll doesn't stall on it.
+    const gl = useThree((state) => state.gl)
+    const scene = useThree((state) => state.scene)
+    const camera = useThree((state) => state.camera)
+    useEffect(() => { compileInBackground(gl, laserGroup.current, camera, scene) }, [gl, scene, camera])
 
     useFrame((state, delta) => {
         if (laserVisisble.current === 1) {

@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader'
 import { MathUtils } from "three"
 import * as THREE from 'three'
 import Haile from './Haile'
+import Precompiled from './Precompiled'
 import { Suspense, useRef, useState, useEffect, useMemo, lazy } from 'react'
 import { useScroll, useMotionValueEvent, useTransform } from "framer-motion"
 import { isMobile } from 'react-device-detect'
@@ -19,6 +20,8 @@ const HAILE_URL = '/assets/RenderUnwrappedDraco.glb'
 const extendLoader = (loader) => {
     const dracoLoader = new DRACOLoader()
     dracoLoader.setDecoderPath('/draco/')
+    // Fetch the decoder alongside the model instead of after the model has arrived
+    dracoLoader.preload()
     loader.setDRACOLoader(dracoLoader)
 }
 
@@ -140,13 +143,17 @@ export default function Models () {
 
     return (
         <Suspense fallback={null}>
-            <Haile scene={HaileModel.scene} animations={HaileModel.animations}/>
-            
+            <Precompiled>
+                <Haile scene={HaileModel.scene} animations={HaileModel.animations}/>
+            </Precompiled>
+
             <group ref={ParticlesRef}>
                 {tier > 0 &&
                     <Suspense fallback={null}>
+                        {/* Keyed on the particle count: a tier change that keeps the count must not tear
+                            down and rebuild the FBO, textures and shaders */}
                         <Particles
-                            key={tier}
+                            key={PARTICLE_TIERS[tier].size}
                             size={PARTICLE_TIERS[tier].size}
                             simEvery={PARTICLE_TIERS[tier].simEvery}
                             position= {[0, .05, 0]}
